@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>邏輯判斷挑戰賽 (分級版)</title>
+    <style>
+        /* CSS 樣式區 */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f4f8;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            user-select: none;
+            overflow: hidden;
+        }
+
+        .game-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 750px;
+            position: relative;
+        }
+
+        /* 頂部資訊欄 (包含時間、難度、得分) */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #555;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .timer-settings input {
+            width: 50px;
+            font-size: 1rem;
+            padding: 5px;
+            text-align: center;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+        }
+
+        /* 難度切換開關樣式 */
+        .difficulty-switch {
+            display: flex;
+            background: #eee;
+            border-radius: 20px;
+            padding: 3px;
+            font-size: 0.9rem;
+        }
+
+        .difficulty-switch input[type="radio"] {
+            display: none;
+        }
+
+        .difficulty-switch label {
+            padding: 5px 15px;
+            border-radius: 17px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .difficulty-switch input[type="radio"]:checked + label {
+            background-color: #3498db;
+            color: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .score-display {
+            color: #2c3e50;
+            font-size: 1.3rem;
+        }
+
+        /* 題目區 */
+        #question-area {
+            font-size: 2.2rem;
+            font-weight: bold;
+            margin: 30px 0;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+            flex-wrap: wrap;
+            line-height: 1.5;
+        }
+
+        .keyword-not { color: #e74c3c; margin-right: 5px; margin-left: 5px;}
+        .keyword-logic { color: #2980b9; margin: 0 10px; }
+        
+        /* 紅色括號 */
+        .red-paren {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        /* 按鈕區 */
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.4rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+            font-weight: bold;
+            color: white;
+            min-width: 120px;
+        }
+
+        .btn:active { transform: scale(0.95); }
+        .btn-true { background-color: #2ecc71; box-shadow: 0 5px 0 #27ae60; }
+        .btn-false { background-color: #e74c3c; box-shadow: 0 5px 0 #c0392b; }
+        .btn-skip { background-color: #95a5a6; box-shadow: 0 5px 0 #7f8c8d; font-size: 1.2rem; }
+        .btn-start { background-color: #3498db; box-shadow: 0 5px 0 #2980b9; width: 100%; }
+
+        /* 巨大的勾勾與叉叉回饋 */
+        #feedback-symbol {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-size: 12rem;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.8);
+        }
+
+        @keyframes pop-in-out {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            40% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+        }
+
+        .symbol-correct { color: #2ecc71; }
+        .symbol-wrong { color: #e74c3c; }
+
+        /* 結算畫面 */
+        #game-over-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 20px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        #final-score {
+            font-size: 6rem;
+            font-weight: bold;
+            color: #e67e22;
+            margin: 10px 0;
+        }
+
+        /* 背景閃爍動畫 */
+        @keyframes flash-green { 0% { background-color: white; } 50% { background-color: #eafff2; } 100% { background-color: white; } }
+        @keyframes flash-red { 0% { background-color: white; } 50% { background-color: #ffeae8; } 100% { background-color: white; } }
+        
+        .bg-correct { animation: flash-green 0.4s ease; }
+        .bg-wrong { animation: flash-red 0.4s ease; }
+    </style>
+</head>
+<body>
+
+<div class="game-container" id="game-box">
+    <div id="feedback-symbol"></div>
+
+    <div class="header">
+        <div class="timer-settings">
+            時間: <input type="number" id="time-input" value="30" min="5"> 秒
+            <span id="timer-display" style="margin-left: 5px; color: #e74c3c;">00</span>
+        </div>
+
+        <div class="difficulty-switch">
+            <input type="radio" id="mode-basic" name="difficulty" value="basic" checked onchange="onModeChange()">
+            <label for="mode-basic">基礎題</label>
+            
+            <input type="radio" id="mode-advanced" name="difficulty" value="advanced" onchange="onModeChange()">
+            <label for="mode-advanced">進階題</label>
+        </div>
+
+        <div class="score-display">得分: <span id="current-score">0</span></div>
+    </div>
+
+    <div id="question-area">準備挑戰邏輯嗎？</div>
+
+    <div class="btn-group" id="answer-buttons" style="display: none;">
+        <button class="btn btn-true" onclick="checkAnswer(true)">True</button>
+        <button class="btn btn-false" onclick="checkAnswer(false)">False</button>
+        <button class="btn btn-skip" onclick="skipQuestion()">換題 ↷</button>
+    </div>
+
+    <div class="btn-group" id="start-btn-group">
+        <button class="btn btn-start" onclick="startGame()">開始遊戲</button>
+    </div>
+
+    <div id="game-over-overlay">
+        <h2>時間到！</h2>
+        <div>最終得分</div>
+        <div id="final-score">0</div>
+        <button class="btn btn-start" onclick="resetGameDisplay()">再玩一次</button>
+    </div>
+</div>
+
+<script>
+    let score = 0;
+    let timeLeft = 0;
+    let timerInterval;
+    let currentAnswer = false;
+    let isPlaying = false;
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playSound(type) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        if (type === 'correct') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.1);
+        } else if (type === 'wrong') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc.frequency.linearRampToValueAtTime(100, audioCtx.currentTime + 0.2);
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.2);
+        } else if (type === 'skip') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+            osc.frequency.linearRampToValueAtTime(600, audioCtx.currentTime + 0.1);
+            gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.1);
+        }
+    }
+
+    function startGame() {
+        score = 0;
+        document.getElementById('current-score').textContent = score;
+        const inputTime = document.getElementById('time-input').value;
+        timeLeft = parseInt(inputTime) || 30;
+        document.getElementById('time-input').disabled = true;
+        
+        // 鎖定難度選擇（可選：如果希望遊戲中不能換難度可取消註解，目前設為可換）
+        // disableDifficulty(true);
+
+        document.getElementById('start-btn-group').style.display = 'none';
+        document.getElementById('answer-buttons').style.display = 'flex';
+        
+        isPlaying = true;
+        generateQuestion();
+        updateTimerDisplay();
+
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            updateTimerDisplay();
+            if (timeLeft <= 0) {
+                endGame();
+            }
+        }, 1000);
+    }
+
+    function updateTimerDisplay() {
+        document.getElementById('timer-display').textContent = timeLeft;
+    }
+
+    function endGame() {
+        clearInterval(timerInterval);
+        isPlaying = false;
+        document.getElementById('final-score').textContent = score;
+        document.getElementById('game-over-overlay').style.display = 'flex';
+    }
+
+    function resetGameDisplay() {
+        document.getElementById('game-over-overlay').style.display = 'none';
+        document.getElementById('start-btn-group').style.display = 'flex';
+        document.getElementById('answer-buttons').style.display = 'none';
+        document.getElementById('question-area').textContent = "準備挑戰邏輯嗎？";
+        document.getElementById('time-input').disabled = false;
+        // disableDifficulty(false);
+    }
+
+    // function disableDifficulty(disabled) {
+    //     const radios = document.querySelectorAll('input[name="difficulty"]');
+    //     radios.forEach(r => r.disabled = disabled);
+    // }
+
+    function onModeChange() {
+        // 如果正在遊戲中，切換難度會直接刷新題目
+        if (isPlaying) {
+            generateQuestion();
+        }
+    }
+
+    function getRandomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function compare(a, b, operator) {
+        switch (operator) {
+            case '>': return a > b;
+            case '<': return a < b;
+            case '>=': return a >= b;
+            case '<=': return a <= b;
+            default: return false;
+        }
+    }
+
+    function generateQuestion() {
+        // 數字範圍改為 1 - 9
+        const n1 = getRandomInt(1, 9);
+        const n2 = getRandomInt(1, 9);
+        const n3 = getRandomInt(1, 9);
+        const n4 = getRandomInt(1, 9);
+
+        const ops = [
+            { display: '>', js: '>' },
+            { display: '<', js: '<' },
+            { display: '≧', js: '>=' },
+            { display: '≦', js: '<=' }
+        ];
+
+        const logicOps = [
+            { display: 'AND', js: '&&' },
+            { display: 'OR', js: '||' }
+        ];
+
+        const op1 = ops[getRandomInt(0, ops.length - 1)];
+        const op2 = ops[getRandomInt(0, ops.length - 1)];
+        const mainLogic = logicOps[getRandomInt(0, logicOps.length - 1)];
+
+        const res1 = compare(n1, n2, op1.js);
+        const res2 = compare(n3, n4, op2.js);
+
+        // 檢查目前的難度設定
+        const isAdvanced = document.getElementById('mode-advanced').checked;
+
+        // 如果是基礎題，只允許 type 0 (沒有 NOT)
+        // 如果是進階題，隨機 type 0 ~ 3
+        const type = isAdvanced ? getRandomInt(0, 3) : 0;
+        
+        let questionHTML = "";
+        
+        const part1Content = `${n1} ${op1.display} ${n2}`;
+        const part2Content = `${n3} ${op2.display} ${n4}`;
+        
+        const logicStr = `<span class="keyword-logic">${mainLogic.display}</span>`;
+        const notStr = `<span class="keyword-not">NOT</span>`;
+        const redL = `<span class="red-paren">(</span>`;
+        const redR = `<span class="red-paren">)</span>`;
+
+        if (type === 0) {
+            // 基礎結構 (A) AND (B)
+            questionHTML = `(${part1Content}) ${logicStr} (${part2Content})`;
+            
+            if (mainLogic.js === '&&') currentAnswer = res1 && res2;
+            else currentAnswer = res1 || res2;
+
+        } else if (type === 1) {
+            // NOT (A) AND (B)
+            questionHTML = `${notStr}${redL}${part1Content}${redR} ${logicStr} (${part2Content})`;
+            
+            const leftVal = !res1;
+            if (mainLogic.js === '&&') currentAnswer = leftVal && res2;
+            else currentAnswer = leftVal || res2;
+
+        } else if (type === 2) {
+            // (A) AND NOT (B)
+            questionHTML = `(${part1Content}) ${logicStr} ${notStr}${redL}${part2Content}${redR}`;
+            
+            const rightVal = !res2;
+            if (mainLogic.js === '&&') currentAnswer = res1 && rightVal;
+            else currentAnswer = res1 || rightVal;
+
+        } else {
+            // NOT ( (A) AND (B) )
+            questionHTML = `${notStr}${redL} (${part1Content}) ${logicStr} (${part2Content}) ${redR}`;
+            
+            let innerVal;
+            if (mainLogic.js === '&&') innerVal = res1 && res2;
+            else innerVal = res1 || res2;
+            currentAnswer = !innerVal;
+        }
+
+        document.getElementById('question-area').innerHTML = questionHTML;
+    }
+
+    function skipQuestion() {
+        if (!isPlaying) return;
+        playSound('skip');
+        generateQuestion();
+    }
+
+    function showFeedback(isCorrect) {
+        const feedbackEl = document.getElementById('feedback-symbol');
+        const container = document.getElementById('game-box');
+
+        if (isCorrect) {
+            feedbackEl.textContent = "✔";
+            feedbackEl.className = "symbol-correct";
+            container.classList.remove('bg-wrong');
+            container.classList.add('bg-correct');
+            setTimeout(() => container.classList.remove('bg-correct'), 400);
+        } else {
+            feedbackEl.textContent = "✘";
+            feedbackEl.className = "symbol-wrong";
+            container.classList.remove('bg-correct');
+            container.classList.add('bg-wrong');
+            setTimeout(() => container.classList.remove('bg-wrong'), 400);
+        }
+
+        feedbackEl.style.animation = 'none';
+        feedbackEl.offsetHeight;
+        feedbackEl.style.animation = 'pop-in-out 0.6s ease forwards';
+    }
+
+    function checkAnswer(userChoice) {
+        if (!isPlaying) return;
+        
+        if (userChoice === currentAnswer) {
+            score++;
+            playSound('correct');
+            showFeedback(true);
+        } else {
+            score--;
+            playSound('wrong');
+            showFeedback(false);
+        }
+        
+        document.getElementById('current-score').textContent = score;
+        generateQuestion();
+    }
+</script>
+
+</body>
+</html>
